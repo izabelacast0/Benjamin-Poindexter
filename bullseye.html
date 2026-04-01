@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BULLSEYE — Benjamin Poindexter</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Oswald:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blood: #8b0000;
+    --crimson: #c0392b;
+    --ember: #e74c3c;
+    --ash: #1a1a1a;
+    --coal: #0d0d0d;
+    --smoke: #2a2a2a;
+    --bone: #e8e8e8;
+    --muted: #888;
+    --target: #ff2233;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--coal);
+    color: var(--bone);
+    font-family: 'Oswald', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* ─── CANVAS PARTICLES ─── */
+  #particles {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── HERO BG ─── */
+  .hero-bg {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 80% at 70% 50%, rgba(139,0,0,0.18) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 60% at 30% 40%, rgba(0,0,0,0.9) 0%, transparent 80%),
+      url('https://i.imgur.com/3QzQk5u.jpeg') center/cover no-repeat;
+    filter: grayscale(30%) contrast(1.1);
+    z-index: 0;
+  }
+  .hero-overlay {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(0,0,0,0.88) 0%, rgba(10,0,0,0.7) 50%, rgba(0,0,0,0.92) 100%);
+    z-index: 1;
+  }
+
+  /* ─── SCANLINES ─── */
+  .scanlines {
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* ─── LAYOUT ─── */
+  .wrapper {
+    position: relative;
+    z-index: 10;
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    grid-template-rows: auto 1fr auto;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    grid-column: 1 / -1;
+    padding: 2.5rem 3rem 1.5rem;
+    display: flex;
+    align-items: flex-end;
+    gap: 2rem;
+    border-bottom: 1px solid rgba(139,0,0,0.3);
+    background: linear-gradient(180deg, rgba(0,0,0,0.6) 0%, transparent 100%);
+  }
+
+  .target-logo {
+    width: 70px; height: 70px;
+    flex-shrink: 0;
+    animation: rotatePulse 8s linear infinite;
+  }
+
+  @keyframes rotatePulse {
+    0%   { transform: rotate(0deg);   filter: drop-shadow(0 0 6px var(--blood)); }
+    50%  { transform: rotate(180deg); filter: drop-shadow(0 0 18px var(--ember)); }
+    100% { transform: rotate(360deg); filter: drop-shadow(0 0 6px var(--blood)); }
+  }
+
+  .header-text h1 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(2rem, 5vw, 3.8rem);
+    font-weight: 900;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--bone);
+    line-height: 1;
+    text-shadow: 0 0 40px rgba(139,0,0,0.6), 0 2px 0 rgba(0,0,0,0.8);
+  }
+
+  .header-text h1 span {
+    color: var(--target);
+    filter: drop-shadow(0 0 12px var(--ember));
+  }
+
+  .header-text p {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 300;
+    font-size: 0.85rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 0.4rem;
+  }
+
+  .header-badge {
+    margin-left: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .badge-pill {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    padding: 4px 12px;
+    border: 1px solid var(--blood);
+    color: var(--ember);
+    text-transform: uppercase;
+    animation: flickerBadge 4s infinite;
+  }
+
+  @keyframes flickerBadge {
+    0%,95%,100% { opacity: 1; }
+    96%         { opacity: 0.3; }
+    97%         { opacity: 1; }
+    98%         { opacity: 0.5; }
+  }
+
+  /* ─── SIDEBAR NAV ─── */
+  nav {
+    padding: 2rem 0;
+    border-right: 1px solid rgba(139,0,0,0.2);
+    background: rgba(0,0,0,0.4);
+    backdrop-filter: blur(6px);
+  }
+
+  .nav-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.4em;
+    color: var(--blood);
+    text-transform: uppercase;
+    padding: 0 1.8rem 1rem;
+  }
+
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 1rem 1.8rem;
+    background: none;
+    border: none;
+    border-left: 3px solid transparent;
+    cursor: pointer;
+    font-family: 'Oswald', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    transition: all 0.25s ease;
+    position: relative;
+    text-align: left;
+  }
+
+  .nav-btn::after {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 0;
+    background: linear-gradient(90deg, rgba(139,0,0,0.15), transparent);
+    transition: width 0.3s ease;
+  }
+
+  .nav-btn:hover {
+    color: var(--bone);
+    border-left-color: var(--blood);
+  }
+  .nav-btn:hover::after { width: 100%; }
+
+  .nav-btn.active {
+    color: var(--ember);
+    border-left-color: var(--target);
+    background: linear-gradient(90deg, rgba(139,0,0,0.2), transparent);
+    font-weight: 600;
+  }
+
+  .nav-icon {
+    width: 22px; height: 22px;
+    flex-shrink: 0;
+    opacity: 0.7;
+    transition: opacity 0.25s;
+  }
+  .nav-btn:hover .nav-icon,
+  .nav-btn.active .nav-icon { opacity: 1; }
+
+  .nav-divider {
+    margin: 0.8rem 1.8rem;
+    border: none;
+    border-top: 1px solid rgba(139,0,0,0.15);
+  }
+
+  /* ─── MAIN CONTENT ─── */
+  main {
+    padding: 2.5rem 3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .content-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .content-cat {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--bone);
+    text-shadow: 0 0 20px rgba(139,0,0,0.4);
+  }
+
+  .content-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--blood), transparent);
+  }
+
+  .content-box {
+    background: rgba(0,0,0,0.55);
+    border: 1px solid rgba(139,0,0,0.25);
+    border-left: 3px solid var(--blood);
+    backdrop-filter: blur(8px);
+    padding: 2.5rem;
+    position: relative;
+    overflow: hidden;
+    animation: fadeSlide 0.4s ease both;
+  }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .content-box::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 80px; height: 80px;
+    background: radial-gradient(circle, rgba(139,0,0,0.15) 0%, transparent 70%);
+    border-radius: 0 0 0 100%;
+  }
+
+  .content-box p,
+  .content-box li {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 300;
+    font-size: 1.05rem;
+    line-height: 1.85;
+    color: rgba(232,232,232,0.9);
+    letter-spacing: 0.03em;
+    margin-bottom: 0.6rem;
+  }
+
+  .content-box strong {
+    color: var(--ember);
+    font-weight: 600;
+  }
+
+  .content-box ul { list-style: none; padding: 0; }
+  .content-box li {
+    padding-left: 1.4rem;
+    position: relative;
+    margin-bottom: 0.8rem;
+  }
+  .content-box li::before {
+    content: '◆';
+    position: absolute;
+    left: 0;
+    color: var(--blood);
+    font-size: 0.6rem;
+    top: 0.4em;
+  }
+
+  /* ─── SKILL BARS ─── */
+  .skill-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+  }
+
+  .skill-card {
+    background: rgba(139,0,0,0.08);
+    border: 1px solid rgba(139,0,0,0.2);
+    padding: 1.2rem 1.4rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, background 0.3s;
+  }
+
+  .skill-card:hover {
+    border-color: rgba(139,0,0,0.5);
+    background: rgba(139,0,0,0.15);
+  }
+
+  .skill-name {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ember);
+    margin-bottom: 0.7rem;
+  }
+
+  .skill-bar-track {
+    height: 3px;
+    background: rgba(255,255,255,0.08);
+    overflow: hidden;
+  }
+
+  .skill-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blood), var(--target));
+    width: 0;
+    transition: width 1.2s cubic-bezier(0.23, 1, 0.32, 1);
+    box-shadow: 0 0 8px var(--ember);
+  }
+
+  .skill-val {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 0.4rem;
+    letter-spacing: 0.1em;
+  }
+
+  /* ─── COMIC CARDS ─── */
+  .comic-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 1.2rem;
+    margin-top: 1.5rem;
+  }
+
+  .comic-card {
+    background: rgba(0,0,0,0.6);
+    border: 1px solid rgba(139,0,0,0.2);
+    padding: 1.2rem;
+    transition: all 0.3s;
+    cursor: default;
+    position: relative;
+  }
+
+  .comic-card:hover {
+    border-color: var(--blood);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5), 0 0 20px rgba(139,0,0,0.15);
+  }
+
+  .comic-num {
+    font-family: 'Cinzel', serif;
+    font-size: 2rem;
+    font-weight: 900;
+    color: rgba(139,0,0,0.2);
+    line-height: 1;
+    margin-bottom: 0.5rem;
+  }
+
+  .comic-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    color: var(--bone);
+    margin-bottom: 0.5rem;
+  }
+
+  .comic-desc {
+    font-size: 0.78rem;
+    font-weight: 300;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ─── CURIOSITY CARDS ─── */
+  .curiosity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  .curiosity-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.2rem;
+    padding: 1.2rem 1.5rem;
+    background: rgba(0,0,0,0.4);
+    border-top: 1px solid rgba(139,0,0,0.25);
+    transition: background 0.3s;
+    animation: fadeSlide 0.4s ease both;
+  }
+
+  .curiosity-item:hover { background: rgba(139,0,0,0.08); }
+
+  .curiosity-num {
+    font-family: 'Cinzel', serif;
+    font-size: 1.4rem;
+    font-weight: 900;
+    color: var(--blood);
+    flex-shrink: 0;
+    min-width: 2rem;
+    line-height: 1;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    grid-column: 1 / -1;
+    padding: 1rem 3rem;
+    border-top: 1px solid rgba(139,0,0,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: rgba(136,136,136,0.5);
+    background: rgba(0,0,0,0.5);
+  }
+
+  footer span { color: var(--blood); }
+
+  /* ─── TARGET SVG ─── */
+  .target-svg { fill: none; }
+  .ring-outer { stroke: var(--blood); stroke-width: 3; }
+  .ring-mid   { stroke: var(--crimson); stroke-width: 2.5; }
+  .ring-inner { stroke: var(--ember); stroke-width: 2; }
+  .crosshair  { stroke: var(--ember); stroke-width: 1.5; }
+  .bull       { fill: var(--target); }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 768px) {
+    .wrapper {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto 1fr auto;
+    }
+    nav { padding: 1rem 0; border-right: none; border-bottom: 1px solid rgba(139,0,0,0.2); }
+    .nav-btn { padding: 0.7rem 1.2rem; font-size: 0.8rem; }
+    header { padding: 1.5rem 1.5rem 1rem; flex-wrap: wrap; }
+    main { padding: 1.5rem; }
+    footer { padding: 1rem 1.5rem; flex-direction: column; gap: 4px; text-align: center; }
+    .header-badge { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- BG layers -->
+<div class="hero-bg"></div>
+<div class="hero-overlay"></div>
+<div class="scanlines"></div>
+<canvas id="particles"></canvas>
+
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <!-- Animated target SVG -->
+    <svg class="target-logo target-svg" viewBox="0 0 70 70" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="35" cy="35" r="32" class="ring-outer"/>
+      <circle cx="35" cy="35" r="22" class="ring-mid"/>
+      <circle cx="35" cy="35" r="13" class="ring-inner"/>
+      <circle cx="35" cy="35" r="5"  class="bull"/>
+      <line x1="35" y1="2"  x2="35" y2="12" class="crosshair"/>
+      <line x1="35" y1="58" x2="35" y2="68" class="crosshair"/>
+      <line x1="2"  y1="35" x2="12" y2="35" class="crosshair"/>
+      <line x1="58" y1="35" x2="68" y2="35" class="crosshair"/>
+    </svg>
+
+    <div class="header-text">
+      <h1>BULL<span>S</span>EYE</h1>
+      <p>Benjamin Poindexter &mdash; Assassino de Precisão Letal</p>
+    </div>
+
+    <div class="header-badge">
+      <div class="badge-pill">Marvel Comics</div>
+      <div class="badge-pill">Nível: Ameaça Máxima</div>
+    </div>
+  </header>
+
+  <!-- SIDEBAR NAV -->
+  <nav>
+    <div class="nav-label">// Arquivos</div>
+
+    <button class="nav-btn active" onclick="mostrarConteudo('Biografia')" id="btn-Biografia">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M12 2a10 10 0 100 20A10 10 0 0012 2z"/><path d="M12 8v4l3 3"/>
+      </svg>
+      Biografia
+    </button>
+
+    <hr class="nav-divider">
+
+    <button class="nav-btn" onclick="mostrarConteudo('Habilidades')" id="btn-Habilidades">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+      </svg>
+      Habilidades
+    </button>
+
+    <hr class="nav-divider">
+
+    <button class="nav-btn" onclick="mostrarConteudo('HQs')" id="btn-HQs">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="4" y="3" width="16" height="18" rx="1"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="13" y2="15"/>
+      </svg>
+      HQs
+    </button>
+
+    <hr class="nav-divider">
+
+    <button class="nav-btn" onclick="mostrarConteudo('Séries')" id="btn-Séries">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="2" y="3" width="20" height="14" rx="1"/><path d="M8 21h8M12 17v4"/>
+      </svg>
+      Séries
+    </button>
+
+    <hr class="nav-divider">
+
+    <button class="nav-btn" onclick="mostrarConteudo('Curiosidades')" id="btn-Curiosidades">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
+      </svg>
+      Curiosidades
+    </button>
+  </nav>
+
+  <!-- MAIN -->
+  <main>
+    <div class="content-header">
+      <div class="content-cat" id="content-title">Biografia</div>
+      <div class="content-line"></div>
+    </div>
+    <div id="conteudo"></div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer>
+    <div>Arquivo <span>█████</span> — Classificado: Nível Ômega</div>
+    <div>S.H.I.E.L.D Dossier &mdash; <span>Bullseye</span> &mdash; &copy; Marvel Comics</div>
+    <div>Última Atualização: <span>DESCONHECIDA</span></div>
+  </footer>
+
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────
+const bullseyeInfo = [
+  {
+    categoria: "Biografia",
+    render() {
+      return `
+        <p><strong>Benjamin Poindexter</strong>, o assassino que o mundo conhece como <strong>Bullseye</strong>, é uma das figuras mais perturbadoras e letais já registradas nos arquivos da S.H.I.E.L.D.</p>
+        <p>Desde a infância, Poindexter demonstrou aptidão psicopática — fria, calculada e absolutamente precisa. Criado em um ambiente violento, ele transformou trauma em talento, desenvolvendo a capacidade de transformar <strong>qualquer objeto</strong> em uma arma mortal.</p>
+        <p>Recrutado por diversas agências e crime organizado, Bullseye opera no limite entre assassino profissional e entidade caótica. Ele não é movido por dinheiro ou ideologia — é movido pelo <strong>prazer da perfeição letal</strong>.</p>
+        <p>Na série <em>Hawkeye</em> (Disney+), sua personalidade psicopática é explorada com profundidade perturbadora: um homem que vê o mundo como um alvo e cada pessoa como uma oportunidade.</p>
+      `;
+    }
+  },
+  {
+    categoria: "Habilidades",
+    render() {
+      const skills = [
+        { name: "Precisão de Mira",    val: 100, label: "PERFEITO" },
+        { name: "Combate Corpo a Corpo", val: 94, label: "LETAL" },
+        { name: "Arremesso de Objetos", val: 100, label: "ABSOLUTO" },
+        { name: "Manipulação Psicol.", val: 88, label: "PERIGOSO" },
+        { name: "Velocidade de Reação", val: 96, label: "INUMANO" },
+        { name: "Resistência à Dor",   val: 80, label: "EXTREMO" },
+      ];
+      const cards = skills.map(s => `
+        <div class="skill-card">
+          <div class="skill-name">${s.name}</div>
+          <div class="skill-bar-track">
+            <div class="skill-bar-fill" data-val="${s.val}" style="width:0%"></div>
+          </div>
+          <div class="skill-val">${s.label} — ${s.val}/100</div>
+        </div>
+      `).join('');
+
+      return `
+        <p>Bullseye não é apenas um atirador — ele é uma <strong>arma viva</strong>. Seu talento transcende qualquer treinamento convencional. Abaixo estão suas capacidades documentadas:</p>
+        <div class="skill-grid">${cards}</div>
+      `;
+    }
+  },
+  {
+    categoria: "HQs",
+    render() {
+      const hqs = [
+        { num: "01", title: "Daredevil #131", desc: "Primeira aparição. Bullseye desafia o Demolidor pela primeira vez, estabelecendo uma das rivalidades mais brutais dos quadrinhos." },
+        { num: "02", title: "Bullseye: Perfect Game", desc: "Arco focado na psicologia de Poindexter — uma visão perturbadora da mente de um assassino perfeito." },
+        { num: "03", title: "Dark Reign", desc: "Bullseye opera como Hawkeye nas Vingadores Sombrias de Norman Osborn, com resultados devastadores." },
+        { num: "04", title: "Bullseye: Deadpool", desc: "Confronto brutal entre dois dos maiores assassinos Marvel. Caos e violência estilizada em cada página." },
+        { num: "05", title: "Born Again", desc: "Clássico de Frank Miller — Bullseye em sua versão mais implacável e icônica da história dos quadrinhos." },
+        { num: "06", title: "Shadowland", desc: "O palco final de uma guerra de ruas onde Bullseye catalisa o colapso do Demolidor em Shadowland." },
+      ];
+      const cards = hqs.map(h => `
+        <div class="comic-card">
+          <div class="comic-num">${h.num}</div>
+          <div class="comic-title">${h.title}</div>
+          <div class="comic-desc">${h.desc}</div>
+        </div>
+      `).join('');
+      return `
+        <p>Ao longo de décadas de publicações, Bullseye se consolidou como um dos vilões mais icônicos da Marvel. Destaques do cânone:</p>
+        <div class="comic-grid">${cards}</div>
+      `;
+    }
+  },
+  {
+    categoria: "Séries",
+    render() {
+      return `
+        <p>A adaptação audiovisual de Bullseye captura a essência sombria e psicológica do personagem com uma intensidade raramente vista em produções de super-heróis.</p>
+
+        <ul>
+          <li><strong>Daredevil (Netflix, 2015–2018)</strong> — Wilson Bethel interpreta Benjamin Poindexter com uma profundidade desconcertante. Sua jornada de oficial do FBI a assassino psicopata é construída com camadas de trauma, obsessão e colapso psicológico.</li>
+          <li><strong>3ª Temporada de Daredevil</strong> — Considerada a melhor representação do personagem na tela. Poindexter é um estudo de caso em instabilidade mental e manipulação — seu antagonismo com Fisk é tão lethal quanto o com Daredevil.</li>
+          <li><strong>Hawkeye (Disney+, 2021)</strong> — Referências sutis e a preparação para o retorno do personagem. A shadow de Bullseye paira sobre toda a série.</li>
+          <li><strong>Daredevil: Born Again (Disney+, 2025)</strong> — O retorno oficial. Bethel retorna ao papel com uma versão ainda mais ameaçadora e refinada do personagem.</li>
+        </ul>
+      `;
+    }
+  },
+  {
+    categoria: "Curiosidades",
+    render() {
+      const items = [
+        "Bullseye é capaz de usar praticamente <strong>qualquer objeto</strong> como arma mortal — incluindo cartas de baralho, canetas, clipes de papel e até dentes humanos.",
+        "O esqueleto de Poindexter foi reforçado com <strong>adamantium</strong> após ser gravemente ferido pelo Demolidor, tornando-o ainda mais durável e perigoso.",
+        "Apesar de ser contratado como assassino, Bullseye frequentemente <strong>mata por prazer</strong> — não apenas por pagamento. Alvos inocentes raramente sobrevivem na sua presença.",
+        "Bullseye tem uma <strong>taxa de sucesso de 100%</strong> em missões — a única exceção ocorreu quando o Demolidor desviou uma agulha hipodérmica arremessada com a velocidade de uma bala.",
+        "Em alguns arcos, Bullseye demonstra ser capaz de calcular <strong>trajetórias balisticas complexas</strong> mentalmente, ricocheteando projéteis em múltiplas superfícies para acertar alvos escondidos.",
+        "O símbolo do alvo gravado em sua testa foi feito por ele mesmo — um gesto de desafio ao mundo: <strong>'Aqui estou. Tentem me acertar.'</strong>",
+      ];
+      const list = items.map((text, i) => `
+        <div class="curiosity-item" style="animation-delay:${i * 0.07}s">
+          <div class="curiosity-num">${String(i+1).padStart(2,'0')}</div>
+          <p>${text}</p>
+        </div>
+      `).join('');
+      return `<div class="curiosity-list">${list}</div>`;
+    }
+  }
+];
+
+// ─── RENDER ─────────────────────────────────────────────────
+function mostrarConteudo(categoria) {
+  const container = document.getElementById("conteudo");
+  const title     = document.getElementById("content-title");
+  const info      = bullseyeInfo.find(item => item.categoria === categoria);
+
+  // Update active button
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('btn-' + categoria);
+  if (btn) btn.classList.add('active');
+
+  // Fade out / in
+  container.style.opacity = '0';
+  container.style.transform = 'translateY(10px)';
+  title.textContent = categoria;
+
+  setTimeout(() => {
+    if (info) {
+      const html = info.render();
+      const wrapper = document.createElement('div');
+      wrapper.className = 'content-box';
+      wrapper.innerHTML = html;
+      container.innerHTML = '';
+      container.appendChild(wrapper);
+
+      // Animate skill bars if present
+      requestAnimationFrame(() => {
+        document.querySelectorAll('.skill-bar-fill').forEach(bar => {
+          const val = bar.dataset.val;
+          setTimeout(() => { bar.style.width = val + '%'; }, 100);
+        });
+      });
+    } else {
+      container.innerHTML = '<div class="content-box"><p>Informação classificada — acesso negado.</p></div>';
+    }
+
+    container.style.opacity    = '1';
+    container.style.transform  = 'translateY(0)';
+    container.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+  }, 150);
+}
+
+// ─── PARTICLES ──────────────────────────────────────────────
+(function initParticles() {
+  const canvas = document.getElementById('particles');
+  const ctx    = canvas.getContext('2d');
+  let   W, H, dots = [];
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function spawn() {
+    dots = Array.from({ length: 55 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 1.5 + 0.3,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.3,
+      a: Math.random() * 0.5 + 0.1,
+      red: Math.random() > 0.7,
+    }));
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    dots.forEach(d => {
+      d.x += d.vx; d.y += d.vy;
+      if (d.x < 0) d.x = W; if (d.x > W) d.x = 0;
+      if (d.y < 0) d.y = H; if (d.y > H) d.y = 0;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fillStyle = d.red ? `rgba(200,0,0,${d.a})` : `rgba(255,255,255,${d.a * 0.4})`;
+      ctx.fill();
+    });
+
+    // Draw faint lines between close dots
+    for (let i = 0; i < dots.length; i++) {
+      for (let j = i + 1; j < dots.length; j++) {
+        const dx = dots[i].x - dots[j].x;
+        const dy = dots[i].y - dots[j].y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 120) {
+          ctx.beginPath();
+          ctx.moveTo(dots[i].x, dots[i].y);
+          ctx.lineTo(dots[j].x, dots[j].y);
+          const alpha = (1 - dist/120) * 0.08;
+          ctx.strokeStyle = `rgba(139,0,0,${alpha})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  resize();
+  spawn();
+  draw();
+  window.addEventListener('resize', () => { resize(); spawn(); });
+})();
+
+// ─── INIT ────────────────────────────────────────────────────
+mostrarConteudo('Biografia');
+</script>
+</body>
+</html>
